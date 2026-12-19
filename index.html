@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stronghold Finder</title>
+
+    <style>
+        body {
+            background-color: #151b17;
+            color: #e8eee9;
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #65d98a;
+            text-align: center;
+        }
+
+        h2 {
+            color: #9be5ae;
+            margin-top: 30px;
+        }
+
+        input {
+            background-color: #26332b;
+            color: white;
+            border: 1px solid #526b59;
+            border-radius: 5px;
+            padding: 9px;
+            width: 95%;
+        }
+
+        button {
+            background-color: #32834b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #43a65f;
+        }
+
+        #resultado {
+            background-color: #26332b;
+            border-radius: 6px;
+            padding: 15px;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+
+        .ayuda {
+            color: #b7c7ba;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>STRONGHOLD FINDER</h1>
+
+    <p>Encontrá las coordenadas de tu Stronghold de Minecraft.</p>
+
+    <p class="ayuda">
+        Ingresá las coordenadas y el ángulo de cada lanzamiento.
+        Usá el yaw de Minecraft en grados.
+    </p>
+
+    <h2>Primer lanzamiento</h2>
+
+    <label>Coordenada X:</label>
+    <input type="number" id="x1" step="any">
+
+    <br><br>
+
+    <label>Coordenada Z:</label>
+    <input type="number" id="z1" step="any">
+
+    <br><br>
+
+    <label>Ángulo:</label>
+    <input type="number" id="angulo1" step="any">
+
+    <h2>Segundo lanzamiento</h2>
+
+    <label>Coordenada X:</label>
+    <input type="number" id="x2" step="any">
+
+    <br><br>
+
+    <label>Coordenada Z:</label>
+    <input type="number" id="z2" step="any">
+
+    <br><br>
+
+    <label>Ángulo:</label>
+    <input type="number" id="angulo2" step="any">
+
+    <br><br>
+
+    <button onclick="calcular()">CALCULAR STRONGHOLD</button>
+
+    <h2>Resultado:</h2>
+
+    <p id="resultado">Todavía no calculado.</p>
+
+    <button onclick="copiarResultado()">COPIAR COORDENADAS</button>
+
+    <button onclick="limpiar()">BORRAR DATOS</button>
+
+    <script>
+
+        function calcular() {
+
+            let x1 = parseFloat(document.getElementById("x1").value);
+            let z1 = parseFloat(document.getElementById("z1").value);
+            let angulo1 = parseFloat(document.getElementById("angulo1").value);
+
+            let x2 = parseFloat(document.getElementById("x2").value);
+            let z2 = parseFloat(document.getElementById("z2").value);
+            let angulo2 = parseFloat(document.getElementById("angulo2").value);
+
+            let resultado = document.getElementById("resultado");
+
+            // Verificar que todos los campos tengan números válidos
+
+            let valores = [x1, z1, angulo1, x2, z2, angulo2];
+
+            if (!valores.every(Number.isFinite)) {
+                resultado.textContent =
+                    "ERROR: Completá los seis campos con números válidos.";
+                return;
+            }
+
+            // Convertir grados a radianes
+
+            let rad1 = angulo1 * Math.PI / 180;
+            let rad2 = angulo2 * Math.PI / 180;
+
+            // Calcular las direcciones de los lanzamientos
+
+            let dx1 = -Math.sin(rad1);
+            let dz1 = Math.cos(rad1);
+
+            let dx2 = -Math.sin(rad2);
+            let dz2 = Math.cos(rad2);
+
+            // Calcular el determinante
+
+            let det = dx1 * dz2 - dx2 * dz1;
+
+            if (Math.abs(det) < 0.000000001) {
+                resultado.textContent =
+                    "ERROR: Las trayectorias son paralelas o casi paralelas.";
+                return;
+            }
+
+            // Diferencia entre las posiciones
+
+            let diferenciaX = x2 - x1;
+            let diferenciaZ = z2 - z1;
+
+            // Calcular dónde se cruzan las trayectorias
+
+            let distancia1 =
+                (diferenciaX * dz2 - diferenciaZ * dx2) / det;
+
+            let distancia2 =
+                (diferenciaX * dz1 - diferenciaZ * dx1) / det;
+
+            // Verificar que el cruce esté hacia adelante
+
+            if (distancia1 <= 0 || distancia2 <= 0) {
+                resultado.textContent =
+                    "ERROR: Las trayectorias no se cruzan hacia adelante.";
+                return;
+            }
+
+            // Calcular coordenadas finales
+
+            let xFinal = x1 + distancia1 * dx1;
+            let zFinal = z1 + distancia1 * dz1;
+
+            // Verificar que el resultado sea válido
+
+            if (
+                !Number.isFinite(xFinal) ||
+                !Number.isFinite(zFinal)
+            ) {
+                resultado.textContent =
+                    "ERROR: El resultado no es un número válido.";
+                return;
+            }
+
+            // Verificar límites del mundo de Minecraft Java
+
+            if (
+                Math.abs(xFinal) > 30000000 ||
+                Math.abs(zFinal) > 30000000
+            ) {
+                resultado.textContent =
+                    "ERROR: Las coordenadas están fuera de los límites del mundo de Minecraft.";
+                return;
+            }
+
+            // Mostrar resultado
+
+            resultado.textContent =
+                "X: " + xFinal.toFixed(2) +
+                " | Z: " + zFinal.toFixed(2) +
+                "\n\nCoordenadas dentro de los límites del mundo.";
+
+        }
+
+        // Copiar coordenadas
+
+        function copiarResultado() {
+
+            let resultado =
+                document.getElementById("resultado").textContent;
+
+            if (!resultado.startsWith("X:")) {
+                alert("Primero calculá un Stronghold válido.");
+                return;
+            }
+
+            let coordenadas = resultado.split("\n")[0];
+
+            navigator.clipboard.writeText(coordenadas)
+                .then(() => alert("¡Coordenadas copiadas!"))
+                .catch(() => alert("No se pudieron copiar las coordenadas."));
+        }
+
+        // Borrar todos los campos
+
+        function limpiar() {
+
+            document.getElementById("x1").value = "";
+            document.getElementById("z1").value = "";
+            document.getElementById("angulo1").value = "";
+
+            document.getElementById("x2").value = "";
+            document.getElementById("z2").value = "";
+            document.getElementById("angulo2").value = "";
+
+            document.getElementById("resultado").textContent =
+                "Todavía no calculado.";
+        }
+
+    </script>
+
+</body>
+</html>
